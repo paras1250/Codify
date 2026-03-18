@@ -43,6 +43,17 @@ export interface AIInsights {
   visualize: string;
 }
 
+export interface EditorFile {
+  id: string;
+  name: string;
+  content: string;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface CodeEditorState {
   language: string;
   output: string;
@@ -52,7 +63,8 @@ export interface CodeEditorState {
   theme: string;
   fontSize: number;
   editor: any | null;
-  code: string;
+  files: EditorFile[];
+  activeFileId: string | null;
   stdin: string;
   executionResult: ExecutionResult | null;
   engine: "wandbox" | "piston";
@@ -61,10 +73,16 @@ export interface CodeEditorState {
   ignoredMarkers: string[];
   editorWidth: number;
   aiWidth: number;
+  chatMessages: ChatMessage[];
+  isChatLoading: boolean;
 
   setEditor: (editor: any) => void;
   getCode: () => string;
   setCode: (code: string) => void;
+  addFile: (name: string, content?: string) => void;
+  removeFile: (id: string) => void;
+  renameFile: (id: string, newName: string) => void;
+  setActiveFile: (id: string) => void;
   setLanguage: (language: string) => void;
   setTheme: (theme: string) => void;
   setFontSize: (fontSize: number) => void;
@@ -77,6 +95,8 @@ export interface CodeEditorState {
   analyzeCode: () => Promise<void>;
   lintCode: () => Promise<any[]>;
   ignoreMarker: (markerHash: string) => void;
+  sendAssistantMessage: (message: string) => Promise<void>;
+  clearChat: () => void;
 }
 
 export interface Snippet {

@@ -12,8 +12,10 @@ import ShareSnippetDialog from "./ShareSnippetDialog";
 
 function EditorPanel() {
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
-  const { language, theme, fontSize, editor, setFontSize, setEditor, setCode, code, lintCode, ignoredMarkers, ignoreMarker } = useCodeEditorStore();
+  const { language, theme, fontSize, editor, setFontSize, setEditor, setCode, getCode, lintCode, ignoredMarkers, ignoreMarker, activeFileId, files } = useCodeEditorStore();
   const [currentMarkers, setCurrentMarkers] = useState<any[]>([]);
+  const activeFile = files.find(f => f.id === activeFileId);
+  const code = getCode();
 
   const mounted = useMounted();
 
@@ -135,7 +137,9 @@ function EditorPanel() {
               />
             </div>
             <div>
-              <h2 className="text-sm font-medium text-white">Code Editor</h2>
+              <h2 className="text-sm font-medium text-white">
+                {activeFile?.name || "Code Editor"}
+              </h2>
               <p className="text-xs text-gray-500">Write and execute your code</p>
             </div>
           </div>
@@ -186,7 +190,7 @@ function EditorPanel() {
       <div className="relative flex-1 min-h-0 bg-[#0a0a0f] border border-white/[0.05] rounded-xl overflow-hidden">
           {mounted ? (
             <Editor
-              key={language}
+              key={`${language}-${activeFileId}`}
               height="100%"
               language={LANGUAGE_CONFIG[language]?.monacoLanguage || language}
               onChange={handleEditorChange}
@@ -217,6 +221,7 @@ function EditorPanel() {
                   horizontalScrollbarSize: 8,
                 },
               }}
+              value={activeFile?.content || ""}
             />
           ) : (
             <EditorPanelSkeleton />

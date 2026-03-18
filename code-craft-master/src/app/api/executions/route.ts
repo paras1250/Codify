@@ -7,10 +7,15 @@ export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const body = await req.json();
-    const { language, code, wandboxId, stdin, pistonRuntime, engine: requestedEngine } = body;
+    const { language, code, files, wandboxId, stdin, pistonRuntime, engine: requestedEngine } = body;
 
-    if (!code) {
-      return NextResponse.json({ error: "Code is required" }, { status: 400 });
+    // Use files array if provided, fallback to single code string
+    const executionFiles = files && files.length > 0 
+      ? files 
+      : [{ name: `main.${pistonRuntime?.language || language}`, content: code }];
+
+    if (!executionFiles || executionFiles.length === 0 || !executionFiles[0].content) {
+      return NextResponse.json({ error: "Code files are required" }, { status: 400 });
     }
 
     const engine = requestedEngine || process.env.EXECUTION_ENGINE || "wandbox";
@@ -44,7 +49,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             language: lang,
             version: "*", // Always use latest installed version for local Piston
-            files: [{ name: `main.${ext}`, content: code }],
+            files: executionFiles,
             stdin: stdin || "",
           }),
         });
@@ -66,12 +71,20 @@ export async function POST(req: NextRequest) {
       if (!wandboxId) return NextResponse.json({ error: "wandboxId is required for public execution" }, { status: 400 });
       
       try {
+        // Wandbox expects a single 'code' and optionally an array of 'codes' for additional files
+        const mainFile = executionFiles[0];
+        const additionalFiles = executionFiles.slice(1).map((f: any) => ({
+          file: f.name,
+          code: f.content
+        }));
+
         const response = await fetch("https://wandbox.org/api/compile.json", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             compiler: wandboxId,
-            code: code,
+            code: mainFile.content,
+            codes: additionalFiles.length > 0 ? additionalFiles : undefined,
             stdin: stdin || "",
             save: true,
           }),
@@ -91,10 +104,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Save result to MongoDB
+    // 2. Save result to MongoDB (saved code is combination of all files for simplicity or just main)
+    const savedCode = executionFiles.map((f: any) => `// ${f.name}\n${f.content}`).join('\n\n');
     const execution = await CodeExecution.create({ 
       language: language || "unknown", 
-      code, 
+      code: savedCode, 
       output: output.trim(), 
       error: error.trim() || null 
     });

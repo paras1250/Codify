@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export async function POST(req: Request) {
   const GROQ_API_KEY = process.env.GROQ_API_KEY;
   try {
-    const { code, language, mode } = await req.json();
+    const { code, language, mode, messages } = await req.json();
 
     if (!GROQ_API_KEY) {
       return NextResponse.json({ error: "Groq API Key not configured" }, { status: 500 });
@@ -37,6 +37,14 @@ export async function POST(req: Request) {
 
         Code:
         \`\`\`${language}\n${code}\n\`\`\``;
+    } else if (mode === "chat") {
+      const lastMessage = messages[messages.length - 1].content;
+      prompt = `The user is asking a question about the following ${language} code:
+        \`\`\`${language}\n${code}\n\`\`\`
+        
+        Question: ${lastMessage}
+        
+        Provide a helpful, technical, and concise response. If you provide code snippets, use markdown formatting.`;
     }
 
     const systemPrompt = (mode === "visualize" || mode === "lint")
@@ -56,6 +64,9 @@ export async function POST(req: Request) {
             role: "system",
             content: systemPrompt
           },
+          ...(mode === "chat" 
+            ? messages.slice(0, -1).map((m: any) => ({ role: m.role, content: m.content }))
+            : []),
           {
             role: "user",
             content: prompt

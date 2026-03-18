@@ -15,6 +15,28 @@ type LanguageConfig = Record<
   }
 >;
 
+export const getExtensionForLanguage = (language: string): string => {
+  const extensionMap: Record<string, string> = {
+    javascript: "js",
+    typescript: "ts",
+    python: "py",
+    java: "java",
+    go: "go",
+    rust: "rs",
+    cpp: "cpp",
+    csharp: "cs",
+    ruby: "rb",
+    swift: "swift",
+    c: "c",
+    php: "php",
+    perl: "pl",
+    lua: "lua",
+    kotlin: "kt",
+    bash: "sh",
+  };
+  return extensionMap[language] || "txt";
+};
+
 export const LANGUAGE_CONFIG: LanguageConfig = {
   javascript: {
     id: "javascript",

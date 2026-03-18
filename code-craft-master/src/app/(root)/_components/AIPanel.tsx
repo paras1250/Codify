@@ -8,17 +8,19 @@ import {
   Activity, 
   Loader2, 
   Sparkles,
-  ChevronRight
+  ChevronRight,
+  MessageSquare
 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactSyntaxHighlighter from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import FlowVisualizer from "./FlowVisualizer";
+import AIAssistance from "./AIAssistance";
 
 const AIPanel = () => {
   const { aiInsights, isAnalyzing, analyzeCode, error } = useCodeEditorStore();
-  const [activeTab, setActiveTab] = useState<"explain" | "security" | "optimize" | "visualize">("explain");
+  const [activeTab, setActiveTab] = useState<"explain" | "security" | "optimize" | "visualize" | "chat">("explain");
 
   const isAIError = error?.startsWith("AI Analysis Failed");
 
@@ -27,6 +29,7 @@ const AIPanel = () => {
     { id: "security", label: "Security", icon: ShieldAlert, color: "text-red-400" },
     { id: "optimize", label: "Optimize", icon: Zap, color: "text-yellow-400" },
     { id: "visualize", label: "Visualizer", icon: Activity, color: "text-purple-400" },
+    { id: "chat", label: "Assist", icon: MessageSquare, color: "text-blue-400" },
   ];
 
   return (
@@ -92,7 +95,7 @@ const AIPanel = () => {
               </div>
               <h3 className="text-sm font-medium text-red-400 mb-1">Analysis Error</h3>
               <p className="text-xs text-gray-500 max-w-[200px] mb-4">
-                {error.replace("AI Analysis Failed:", "").trim()}
+                {error?.replace("AI Analysis Failed:", "").trim()}
               </p>
               <button
                 onClick={() => analyzeCode()}
@@ -141,6 +144,8 @@ const AIPanel = () => {
             >
               {activeTab === "visualize" ? (
                 <FlowVisualizer data={aiInsights?.visualize || "[]"} />
+              ) : activeTab === "chat" ? (
+                <AIAssistance />
               ) : (
                 <div className="prose prose-invert prose-xs max-w-none">
                    {/* Simplified markdown rendering for code output */}
